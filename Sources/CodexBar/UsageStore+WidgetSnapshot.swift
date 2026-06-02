@@ -7,6 +7,7 @@ import WidgetKit
 extension UsageStore {
     func persistWidgetSnapshot(reason: String) {
         let snapshot = self.makeWidgetSnapshot()
+        self.pushBluetoothSnapshot(snapshot, reason: reason)
         let previousTask = self.widgetSnapshotPersistTask
         self.widgetSnapshotPersistTask = Task { @MainActor in
             _ = await previousTask?.result
@@ -22,6 +23,43 @@ extension UsageStore {
             #if canImport(WidgetKit)
             WidgetCenter.shared.reloadAllTimelines()
             #endif
+        }
+    }
+
+    private func pushBluetoothSnapshot(_ snapshot: WidgetSnapshot, reason: String) {
+        let displayNames = Dictionary(uniqueKeysWithValues: UsageProvider.allCases.map {
+            ($0, self.metadata(for: $0).displayName)
+        })
+        let enabledProviders = Set(snapshot.enabledProviders)
+        let statuses = Dictionary(uniqueKeysWithValues: UsageProvider.allCases.map { provider in
+            let status: BluetoothProviderSnapshotStatus = if !enabledProviders.contains(provider) {
+                .disabled
+            } else if self.errors[provider] != nil {
+                .error
+            } else if self.statusIndicator(for: provider).hasIssue {
+                .stale
+            } else {
+                .ok
+            }
+            return (provider, status)
+        })
+        let payload = BluetoothSnapshotPayload.make(
+            from: snapshot,
+            reason: reason,
+            statuses: statuses,
+            displayNames: displayNames)
+        guard !payload.providers.isEmpty else { return }
+
+        do {
+            let data = try BluetoothSnapshotPayloadEncoder.encode(payload)
+            let frames = try BluetoothSnapshotChunkCodec.frames(data: data, maximumPayloadBytes: 128)
+            if let override = self._test_bluetoothSnapshotPushOverride {
+                Task { @MainActor in await override(payload, data, frames) }
+            } else {
+                BluetoothUsageBridge.shared.enqueue(payloadData: data, reason: reason)
+            }
+        } catch {
+            BluetoothUsageBridge.shared.recordPushFailure(error.localizedDescription)
         }
     }
 

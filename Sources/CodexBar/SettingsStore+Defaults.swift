@@ -427,6 +427,47 @@ extension SettingsStore {
         }
     }
 
+    var bluetoothPushEnabled: Bool {
+        get { self.defaultsState.bluetoothPushEnabled }
+        set {
+            self.defaultsState.bluetoothPushEnabled = newValue
+            self.userDefaults.set(newValue, forKey: "bluetoothPushEnabled")
+            CodexBarLog.logger(LogCategories.settings).info(
+                "Bluetooth push updated",
+                metadata: ["enabled": newValue ? "1" : "0"])
+        }
+    }
+
+    var bluetoothBoundPeripheralIdentifier: String? {
+        get { self.defaultsState.bluetoothBoundPeripheralIdentifier }
+        set {
+            self.defaultsState.bluetoothBoundPeripheralIdentifier = newValue
+            if let newValue {
+                self.userDefaults.set(newValue, forKey: "bluetoothBoundPeripheralIdentifier")
+            } else {
+                self.userDefaults.removeObject(forKey: "bluetoothBoundPeripheralIdentifier")
+            }
+        }
+    }
+
+    var bluetoothTargetDeviceName: String {
+        get { self.defaultsState.bluetoothTargetDeviceName }
+        set {
+            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolved = trimmed.isEmpty ? "m5cardputer" : trimmed
+            self.defaultsState.bluetoothTargetDeviceName = resolved
+            self.userDefaults.set(resolved, forKey: "bluetoothTargetDeviceName")
+        }
+    }
+
+    var bluetoothAutoReconnectEnabled: Bool {
+        get { self.defaultsState.bluetoothAutoReconnectEnabled }
+        set {
+            self.defaultsState.bluetoothAutoReconnectEnabled = newValue
+            self.userDefaults.set(newValue, forKey: "bluetoothAutoReconnectEnabled")
+        }
+    }
+
     var jetbrainsIDEBasePath: String {
         get { self.defaultsState.jetbrainsIDEBasePath }
         set {

@@ -369,21 +369,8 @@ extension SettingsStore {
         if Self.isRunningTests, creditsExtrasDefault == nil {
             userDefaults.set(true, forKey: "showOptionalCreditsAndExtraUsage")
         }
-        let openAIWebAccessDefault = userDefaults.object(forKey: "openAIWebAccessEnabled") as? Bool
-        let openAIWebAccessEnabled = openAIWebAccessDefault ?? false
-        if Self.isRunningTests, openAIWebAccessDefault == nil {
-            userDefaults.set(false, forKey: "openAIWebAccessEnabled")
-        }
-        let openAIWebBatterySaverDefault = userDefaults.object(forKey: "openAIWebBatterySaverEnabled") as? Bool
-        let openAIWebBatterySaverEnabled = openAIWebBatterySaverDefault ?? false
-        if Self.isRunningTests, openAIWebBatterySaverDefault == nil {
-            userDefaults.set(false, forKey: "openAIWebBatterySaverEnabled")
-        }
-        let providerStorageFootprintsDefault = userDefaults.object(forKey: "providerStorageFootprintsEnabled") as? Bool
-        let providerStorageFootprintsEnabled = providerStorageFootprintsDefault ?? false
-        if Self.isRunningTests, providerStorageFootprintsDefault == nil {
-            userDefaults.set(false, forKey: "providerStorageFootprintsEnabled")
-        }
+        let webFeatureDefaults = Self.loadWebFeatureDefaults(userDefaults: userDefaults)
+        let bluetoothDefaults = Self.loadBluetoothDefaults(userDefaults: userDefaults)
         let jetbrainsIDEBasePath = userDefaults.string(forKey: "jetbrainsIDEBasePath") ?? ""
         let mergeIcons = userDefaults.object(forKey: "mergeIcons") as? Bool ?? true
         let switcherShowsIcons = userDefaults.object(forKey: "switcherShowsIcons") as? Bool ?? true
@@ -434,9 +421,13 @@ extension SettingsStore {
             claudeOAuthKeychainReadStrategyRaw: claudeOAuthKeychainReadStrategyRaw,
             claudeWebExtrasEnabledRaw: claudeWebExtrasEnabledRaw,
             showOptionalCreditsAndExtraUsage: showOptionalCreditsAndExtraUsage,
-            openAIWebAccessEnabled: openAIWebAccessEnabled,
-            openAIWebBatterySaverEnabled: openAIWebBatterySaverEnabled,
-            providerStorageFootprintsEnabled: providerStorageFootprintsEnabled,
+            openAIWebAccessEnabled: webFeatureDefaults.openAIWebAccessEnabled,
+            openAIWebBatterySaverEnabled: webFeatureDefaults.openAIWebBatterySaverEnabled,
+            providerStorageFootprintsEnabled: webFeatureDefaults.providerStorageFootprintsEnabled,
+            bluetoothPushEnabled: bluetoothDefaults.pushEnabled,
+            bluetoothBoundPeripheralIdentifier: bluetoothDefaults.boundPeripheralIdentifier,
+            bluetoothTargetDeviceName: bluetoothDefaults.targetDeviceName,
+            bluetoothAutoReconnectEnabled: bluetoothDefaults.autoReconnectEnabled,
             jetbrainsIDEBasePath: jetbrainsIDEBasePath,
             mergeIcons: mergeIcons,
             switcherShowsIcons: switcherShowsIcons,
@@ -456,6 +447,68 @@ extension SettingsStore {
               let legacyPreference = MenuBarMetricPreference(rawValue: menuBarMetricRaw)
         else { return [:] }
         return Dictionary(uniqueKeysWithValues: UsageProvider.allCases.map { ($0.rawValue, legacyPreference.rawValue) })
+    }
+
+    private struct LoadedWebFeatureDefaults {
+        var openAIWebAccessEnabled: Bool
+        var openAIWebBatterySaverEnabled: Bool
+        var providerStorageFootprintsEnabled: Bool
+    }
+
+    private static func loadWebFeatureDefaults(userDefaults: UserDefaults) -> LoadedWebFeatureDefaults {
+        let openAIWebAccessDefault = userDefaults.object(forKey: "openAIWebAccessEnabled") as? Bool
+        let openAIWebAccessEnabled = openAIWebAccessDefault ?? false
+        if Self.isRunningTests, openAIWebAccessDefault == nil {
+            userDefaults.set(false, forKey: "openAIWebAccessEnabled")
+        }
+
+        let openAIWebBatterySaverDefault = userDefaults.object(forKey: "openAIWebBatterySaverEnabled") as? Bool
+        let openAIWebBatterySaverEnabled = openAIWebBatterySaverDefault ?? false
+        if Self.isRunningTests, openAIWebBatterySaverDefault == nil {
+            userDefaults.set(false, forKey: "openAIWebBatterySaverEnabled")
+        }
+
+        let providerStorageFootprintsDefault = userDefaults.object(forKey: "providerStorageFootprintsEnabled") as? Bool
+        let providerStorageFootprintsEnabled = providerStorageFootprintsDefault ?? false
+        if Self.isRunningTests, providerStorageFootprintsDefault == nil {
+            userDefaults.set(false, forKey: "providerStorageFootprintsEnabled")
+        }
+
+        return LoadedWebFeatureDefaults(
+            openAIWebAccessEnabled: openAIWebAccessEnabled,
+            openAIWebBatterySaverEnabled: openAIWebBatterySaverEnabled,
+            providerStorageFootprintsEnabled: providerStorageFootprintsEnabled)
+    }
+
+    private struct LoadedBluetoothDefaults {
+        var pushEnabled: Bool
+        var boundPeripheralIdentifier: String?
+        var targetDeviceName: String
+        var autoReconnectEnabled: Bool
+    }
+
+    private static func loadBluetoothDefaults(userDefaults: UserDefaults) -> LoadedBluetoothDefaults {
+        let pushDefault = userDefaults.object(forKey: "bluetoothPushEnabled") as? Bool
+        let pushEnabled = pushDefault ?? false
+        if Self.isRunningTests, pushDefault == nil {
+            userDefaults.set(false, forKey: "bluetoothPushEnabled")
+        }
+
+        let rawTargetName = userDefaults.string(forKey: "bluetoothTargetDeviceName") ?? "m5cardputer"
+        let trimmedTargetName = rawTargetName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let targetDeviceName = trimmedTargetName.isEmpty ? "m5cardputer" : trimmedTargetName
+
+        let autoReconnectDefault = userDefaults.object(forKey: "bluetoothAutoReconnectEnabled") as? Bool
+        let autoReconnectEnabled = autoReconnectDefault ?? true
+        if Self.isRunningTests, autoReconnectDefault == nil {
+            userDefaults.set(true, forKey: "bluetoothAutoReconnectEnabled")
+        }
+
+        return LoadedBluetoothDefaults(
+            pushEnabled: pushEnabled,
+            boundPeripheralIdentifier: userDefaults.string(forKey: "bluetoothBoundPeripheralIdentifier"),
+            targetDeviceName: targetDeviceName,
+            autoReconnectEnabled: autoReconnectEnabled)
     }
 
     private struct LoadedQuotaWarningDefaults {

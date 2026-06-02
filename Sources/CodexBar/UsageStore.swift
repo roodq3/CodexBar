@@ -64,6 +64,10 @@ extension UsageStore {
             _ = self.settings.usageBarsShowUsed
             _ = self.settings.costUsageEnabled
             _ = self.settings.costUsageHistoryDays
+            _ = self.settings.bluetoothPushEnabled
+            _ = self.settings.bluetoothBoundPeripheralIdentifier
+            _ = self.settings.bluetoothTargetDeviceName
+            _ = self.settings.bluetoothAutoReconnectEnabled
             _ = self.settings.randomBlinkEnabled
             _ = self.settings.configRevision
             for implementation in ProviderCatalog.all {
@@ -85,6 +89,7 @@ extension UsageStore {
                 self.probeLogs = [:]
                 guard self.startupBehavior.automaticallyStartsBackgroundWork else { return }
                 self.startTimer()
+                BluetoothUsageBridge.shared.settingsDidChange()
                 self.updateProviderRuntimes()
                 await self.refreshHistoricalDatasetIfNeeded()
                 await self.refresh()
@@ -185,6 +190,10 @@ final class UsageStore {
         TimeInterval) async throws -> OpenAIDashboardSnapshot)?
     @ObservationIgnored var _test_codexCreditsLoaderOverride: (@MainActor () async throws -> CreditsSnapshot)?
     @ObservationIgnored var _test_widgetSnapshotSaveOverride: (@MainActor (WidgetSnapshot) async -> Void)?
+    @ObservationIgnored var _test_bluetoothSnapshotPushOverride: (@MainActor (
+        BluetoothSnapshotPayload,
+        Data,
+        [String]) async -> Void)?
     @ObservationIgnored var _test_providerRefreshOverride: (@MainActor (UsageProvider) async -> Void)?
     @ObservationIgnored var _test_tokenUsageRefreshOverride: (@MainActor (UsageProvider, Bool) async -> Void)?
     @ObservationIgnored var _test_providerStatusFetchOverride: (@MainActor (

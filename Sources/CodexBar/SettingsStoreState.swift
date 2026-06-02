@@ -42,6 +42,10 @@ struct SettingsDefaultsState {
     var openAIWebAccessEnabled: Bool
     var openAIWebBatterySaverEnabled: Bool
     var providerStorageFootprintsEnabled: Bool
+    var bluetoothPushEnabled: Bool
+    var bluetoothBoundPeripheralIdentifier: String?
+    var bluetoothTargetDeviceName: String
+    var bluetoothAutoReconnectEnabled: Bool
     var jetbrainsIDEBasePath: String
     var mergeIcons: Bool
     var switcherShowsIcons: Bool

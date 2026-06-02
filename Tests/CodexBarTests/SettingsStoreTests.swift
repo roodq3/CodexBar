@@ -26,6 +26,39 @@ struct SettingsStoreTests {
     }
 
     @Test
+    func `bluetooth settings persist across store reloads`() throws {
+        let suite = "SettingsStoreTests-bluetooth"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let configStore = testConfigStore(suiteName: suite)
+
+        let storeA = SettingsStore(
+            userDefaults: defaults,
+            configStore: configStore,
+            zaiTokenStore: NoopZaiTokenStore(),
+            syntheticTokenStore: NoopSyntheticTokenStore())
+        #expect(storeA.bluetoothPushEnabled == false)
+        #expect(storeA.bluetoothTargetDeviceName == "m5cardputer")
+        #expect(storeA.bluetoothAutoReconnectEnabled == true)
+        #expect(storeA.bluetoothBoundPeripheralIdentifier == nil)
+
+        storeA.bluetoothPushEnabled = true
+        storeA.bluetoothTargetDeviceName = "desk-cardputer"
+        storeA.bluetoothAutoReconnectEnabled = false
+        storeA.bluetoothBoundPeripheralIdentifier = "peripheral-123"
+
+        let storeB = SettingsStore(
+            userDefaults: defaults,
+            configStore: configStore,
+            zaiTokenStore: NoopZaiTokenStore(),
+            syntheticTokenStore: NoopSyntheticTokenStore())
+        #expect(storeB.bluetoothPushEnabled == true)
+        #expect(storeB.bluetoothTargetDeviceName == "desk-cardputer")
+        #expect(storeB.bluetoothAutoReconnectEnabled == false)
+        #expect(storeB.bluetoothBoundPeripheralIdentifier == "peripheral-123")
+    }
+
+    @Test
     func `default refresh frequency is five minutes`() throws {
         let suite = "SettingsStoreTests-default"
         let defaults = try #require(UserDefaults(suiteName: suite))
